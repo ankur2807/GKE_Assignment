@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: secure-app
+  template:
+    metadata:
+      labels:
+        app: secure-app
+    spec:
+      containers:
+      - name: echoserver
+        image: gcr.io/google-containers/echoserver:1.4
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-app-svc
+  annotations:
+    cloud.google.com/backend-config: '{"default": "app-backend-config"}'
+spec:
+  type: NodePort
+  selector:
+    app: secure-app
+  ports:
+  - port: 80
+    targetPort: 8080
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: app-backend-config
+spec:
+  securityPolicy:
+    name: "app-security-policy"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: secure-app-ingress
+spec:
+  defaultBackend:
+    service:
+      name: secure-app-svc
+      port:
+        number: 80
